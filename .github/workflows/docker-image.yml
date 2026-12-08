@@ -44,8 +44,9 @@ concurrency:
 
 jobs:
   test:
-    # a pull request runs tests.yml through its own trigger
-    if: github.event_name != 'pull_request'
+    # a pull request runs tests.yml through its own trigger;
+    # a pull request of Dependabot runs the tests here too, so that dependabot-merge can wait for them
+    if: github.event_name != 'pull_request' || github.event.pull_request.user.login == 'dependabot[bot]'
     uses: $/.github/workflows/tests.yml
     permissions:
       contents: read # checkout
@@ -63,3 +64,22 @@ jobs:
     with:
       alert-server: ${{ github.event_name != 'workflow_dispatch' || inputs.alert-server }}
       push: ${{ github.event_name == 'workflow_dispatch' && inputs.push }}
+
+  dependabot-merge:
+    # merges a patch or minor update of Dependabot after the tests and the image build pass
+    needs: [test, build-and-publish]
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    uses: ALERTua/ci-workflows/.github/workflows/dependabot-merge.yml@v4.3.0
+    permissions:
+      contents: write # merge of the pull request
+      pull-requests: write # merge of the pull request
+
+  dependabot-dispatch:
+    # the push of the bot merge starts no workflow, so the image of main gets built here
+    needs: dependabot-merge
+    if: needs.dependabot-merge.outputs.merged == 'true'
+    uses: ALERTua/ci-workflows/.github/workflows/dispatch-workflows.yml@v4.3.0
+    permissions:
+      actions: write # start of docker-image.yml
+    with:
+      workflows: docker-image.yml
