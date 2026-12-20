@@ -5,7 +5,7 @@
 
 # Customs Tax Calculator
 
-A web page that calculates the customs tax on a parcel that you import to Ukraine: https://tax.alertua.pp.ua
+A web page that calculates the customs tax on a parcel that you import to Ukraine: https://alertua.github.io/import_tax_calculator/
 
 ## Features
 
@@ -15,7 +15,7 @@ A web page that calculates the customs tax on a parcel that you import to Ukrain
 
 ## How the calculation works
 
-The tax is zero when the price in Euro is at or below the limit. Above the limit, the duty is a rate of the excess, and the VAT is a rate of the excess plus the duty. The tax is the duty plus the VAT, rounded to 0.1. A price in US Dollar goes to Euro with the exchange rate, and the tax goes back to US Dollar with the same rate.
+If the price in Euro is at or below the limit, the tax is zero. Above the limit, the duty is a rate of the excess, and the VAT is a rate of the excess plus the duty. The tax is the duty plus the VAT, rounded to 0.1. A price in US Dollar goes to Euro with the exchange rate, and the tax goes back to US Dollar with the same rate.
 
 The formula is in [site/calc.js](site/calc.js). It uses exact decimal math, not floating point numbers.
 
@@ -33,7 +33,7 @@ The tools are [just](https://github.com/casey/just), [uv](https://docs.astral.sh
 | `just test` | Runs the tests of the formula with `node --test` |
 | `just pre` | Runs the pre-commit hooks on each file |
 
-The tests compare the formula with [tests/golden.json](tests/golden.json). This table holds the results of the former Django version of the calculator for 9564 prices, so a change of the formula that changes a result fails the tests.
+The tests compare the formula with [tests/golden.json](tests/golden.json). This table holds the results of the former Django version of the calculator for 9564 prices. If a change of the formula changes a result, the tests fail.
 
 [Amazon Userscript](userscripts/README.md)
 
