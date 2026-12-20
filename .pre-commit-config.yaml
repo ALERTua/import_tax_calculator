@@ -1,6 +1,6 @@
 ci:
   # tests are checked in a github runner
-  skip: [uv-lock, pytest]
+  skip: [uv-lock, node-test]
 
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
@@ -8,20 +8,13 @@ repos:
     hooks:
     - id: check-merge-conflict
     - id: check-added-large-files
-    - id: check-builtin-literals
     - id: check-case-conflict
+    - id: check-json
     - id: check-toml
-    - id: check-docstring-first
+    - id: check-yaml
     - id: end-of-file-fixer
     - id: mixed-line-ending
     - id: trailing-whitespace
-
-  - repo: https://github.com/astral-sh/ruff-pre-commit
-    rev: v0.17.8
-    hooks:
-      - id: ruff
-        args: [--fix]
-      - id: ruff-format
 
   # https://docs.astral.sh/uv/guides/integration/pre-commit/
   - repo: https://github.com/astral-sh/uv-pre-commit
@@ -36,13 +29,24 @@ repos:
         # Optional extra validations from SchemaStore:
         additional_dependencies: [ "validate-pyproject-schema-store[all]" ]
 
+  - repo: https://github.com/rhysd/actionlint
+    rev: v1.7.12
+    hooks:
+      - id: actionlint
+        # actionlint 1.7.12 rejects the same-repository form "$/.github/workflows/..." that GitHub recommends:
+        # https://github.com/rhysd/actionlint/issues/711
+        args: [-ignore, 'is not following the format "owner/repo/path/to/workflow.yml@ref"']
+
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: v1.33.1
+    hooks:
+      - id: zizmor
+
   - repo: local
     hooks:
-      - id: django-makemigrations-check
-        name: django makemigrations --check
-        entry: uv run --env-file .env python manage.py makemigrations --check --dry-run
+      - id: node-test
+        name: node --test
+        entry: node --test
         language: system
         pass_filenames: false
-        files: '(models\.py|/migrations/.*\.py)$'
-        env:
-          DEBUG: True
+        files: '^(site|tests)/'

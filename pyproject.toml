@@ -4,20 +4,9 @@ version = "0"
 description = "Import Tax Calculator for Ukraine"
 readme = "README.md"
 requires-python = "==3.14.*"
-dependencies = [
-    "django",
-    "django-cors-headers",
-    "djangorestframework",
-    "drf-spectacular>=0.29.0",
-    "gunicorn",
-    "psycopg[binary,pool]",
-]
+dependencies = []
 
 [dependency-groups]
 dev = [
-    "djangorestframework-stubs",
     "pre-commit-uv",
-    "pytest",
-    "ruff",
-    "ty",
 ]

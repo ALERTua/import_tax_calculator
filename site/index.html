@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calculate Import Tax</title>
+    <script src="calc.js"></script>
+</head>
+<body>
+    <h1>Calculate Import Tax</h1>
+    <a href="https://github.com/ALERTua/import_tax_calculator">Homepage</a>
+    <a href="https://www.ukrposhta.ua/ua/mytne-oformlennia-import">Guideline</a>
+    <form id="calc-form" novalidate>
+        <p>
+            <label for="price">Price:</label>
+            <input type="text" id="price" name="price" inputmode="decimal" required autofocus>
+        </p>
+        <p>
+            <label for="currency">Currency:</label>
+            <select id="currency" name="currency">
+                <option value="EUR" selected>Euro</option>
+                <option value="USD">US Dollar</option>
+            </select>
+        </p>
+        <button type="submit">Calculate</button>
+    </form>
+    <p id="error" role="alert" hidden></p>
+    <p id="result" hidden>Total tax to pay: <span id="result-currency"></span> <b id="result-tax"></b></p>
+
+    <script>
+        'use strict';
+        // Up to 8 digits before the point and 2 after it, the same limit as the former Django form.
+        const PRICE_RE = /^\d{1,8}(\.\d{1,2})?$/;
+        const form = document.getElementById('calc-form');
+        const errorBox = document.getElementById('error');
+        const resultBox = document.getElementById('result');
+        const constantsPromise = fetch('constants.json', { cache: 'no-cache' }).then(function (response) {
+            if (!response.ok) throw new Error('HTTP ' + response.status);
+            return response.json();
+        });
+
+        function showError(text) {
+            resultBox.hidden = true;
+            errorBox.textContent = text;
+            errorBox.hidden = false;
+        }
+
+        form.addEventListener('submit', async function (event) {
+            event.preventDefault();
+            const price = form.price.value.trim().replace(',', '.');
+            const currency = form.currency.value;
+            if (!PRICE_RE.test(price) || Number(price) <= 0) {
+                showError('Price must be a number greater than zero, with at most 2 decimals.');
+                return;
+            }
+            let constants;
+            try {
+                constants = await constantsPromise;
+            } catch (err) {
+                showError('Service unavailable: the customs constants did not load (' + err.message + ').');
+                return;
+            }
+            try {
+                document.getElementById('result-tax').textContent = ImportTax.calculateTax(price, currency, constants);
+            } catch (err) {
+                showError('Service unavailable: ' + err.message);
+                return;
+            }
+            document.getElementById('result-currency').textContent = currency;
+            errorBox.hidden = true;
+            resultBox.hidden = false;
+        });
+    </script>
+</body>
+</html>

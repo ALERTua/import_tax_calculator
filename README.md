@@ -5,56 +5,38 @@
 
 # Customs Tax Calculator
 
-This Django project provides a web-based customs tax calculator for calculating import taxes on parcels in Ukraine.
+A web page that calculates the customs tax on a parcel that you import to Ukraine: https://tax.alertua.pp.ua
 
 ## Features
 
-- Calculates customs taxes based on the price input.
-- Supports both Euro and Dollar currencies with conversion rates.
+- Calculates the customs tax from the price of a parcel.
+- Takes a price in Euro or in US Dollar, and gives the tax in the same currency.
+- Runs in the browser. GitHub Pages serves the page, and no server computes the tax.
 
-## Django SECRET_KEY
+## How the calculation works
 
-The `SECRET_KEY` is used for cryptographic signing in Django and is critical for production security.
+The tax is zero when the price in Euro is at or below the limit. Above the limit, the duty is a rate of the excess, and the VAT is a rate of the excess plus the duty. The tax is the duty plus the VAT, rounded to 0.1. A price in US Dollar goes to Euro with the exchange rate, and the tax goes back to US Dollar with the same rate.
 
-### How to generate it
+The formula is in [site/calc.js](site/calc.js). It uses exact decimal math, not floating point numbers.
 
-Using Django's built-in utility:
+## Change a constant
 
-```python
-from django.core.management.utils import get_random_secret_key
+The limit, the duty rate, the VAT rate and the Euro to US Dollar rate are in [site/constants.json](site/constants.json). To change a value, edit this file and push it to `main`. The workflow `Pages` runs the tests and publishes the page. The userscript reads the new values within 5 minutes.
 
-print(get_random_secret_key())
-```
+## Development
 
-Or using Python's secrets module:
+The tools are [just](https://github.com/casey/just), [uv](https://docs.astral.sh/uv/) and [Node.js](https://nodejs.org/).
 
-```python
-import secrets
-
-print(secrets.token_urlsafe(50))
-```
-
-### How to use it in Docker run
-
-```bash
-docker run -e SECRET_KEY=your_generated_secret_key -p 8000:8000 your_image
-```
-
-The SECRET_KEY is configured in `config/settings.py` using the `SECRET_KEY` environment variable. In DEBUG mode (development), it falls back to an insecure generated key. In production (DEBUG=False), the environment variable is required.
-
-Do not forget to run with --init for SIGTERM to correctly forward to child processes.
-
-### Image tags
-
-Image tags on `ghcr.io/alertua/import_tax_calculator`:
-
-| Tag | What it is |
+| Command | What it does |
 |---|---|
-| `latest` | The newest release. A run without a tag uses it. |
-| `X.Y`, `X.Y.Z` | A release line or one exact release. `X.Y` gets each new `X.Y.Z` release. |
-| `edge` | The newest commit of `main`. It can break at any time. |
+| `just serve` | Serves the folder `site` on http://127.0.0.1:8000 |
+| `just test` | Runs the tests of the formula with `node --test` |
+| `just pre` | Runs the pre-commit hooks on each file |
+
+The tests compare the formula with [tests/golden.json](tests/golden.json). This table holds the results of the former Django version of the calculator for 9564 prices, so a change of the formula that changes a result fails the tests.
 
 [Amazon Userscript](userscripts/README.md)
 
 ## GitHub
+
 https://github.com/ALERTua/import_tax_calculator
