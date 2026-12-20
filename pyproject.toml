@@ -16,5 +16,8 @@ dependencies = [
 [dependency-groups]
 dev = [
     "djangorestframework-stubs",
+    "pre-commit-uv",
     "pytest",
+    "ruff",
+    "ty",
 ]
