@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Amazon Ukraine Customs Tax Calculator
 // @namespace    https://www.amazon.com
-// @version      1.2.0
+// @version      1.3.0
 // @description  Calculate Ukraine customs tax for Amazon products
 // @author       Alexey ALERT Rubasheff
 // @homepageURL  https://github.com/ALERTua/import_tax_calculator/blob/main/userscripts/amazon.user.js
@@ -32,16 +32,18 @@
 // @match        *://www.amazon.se/*
 // @match        *://www.amazon.sg/*
 // @exclude      *://*.amazon.*/ap/signin*
-// @connect      tax.alertua.pp.ua
+// @require      https://raw.githubusercontent.com/ALERTua/import_tax_calculator/main/site/calc.js
+// @connect      raw.githubusercontent.com
 // @grant        GM_xmlhttpRequest
 // ==/UserScript==
 
 (function () {
     'use strict';
 
-    const API_URL = 'https://tax.alertua.pp.ua/calculate_api/';
+    // The script managers download the @require file only at install, so the constants come at runtime
+    const CONSTANTS_URL = 'https://raw.githubusercontent.com/ALERTua/import_tax_calculator/main/site/constants.json';
 
-    // Only currencies supported by the backend (EUR, USD)
+    // Only currencies supported by the calculator (EUR, USD)
     const HOST_CURRENCY = {
         'www.amazon.com': 'USD',
         'www.amazon.de': 'EUR',
@@ -60,7 +62,7 @@
         return;
     }
 
-    // Symbols that imply a currency the backend doesn't support → skip the price
+    // Symbols that imply a currency the calculator doesn't support → skip the price
     const UNSUPPORTED_RE = /CA\$|AU\$|MX\$|HK\$|S\$|R\$|£|¥|₹|kr|zł|﷼/;
 
     function parsePrice(text) {
@@ -81,41 +83,40 @@
         return { price: price, currency: currency };
     }
 
-    // Cache by (price, currency) — dedupes in-flight requests too, since we store the Promise
-    const cache = new Map();
+    // One request per page load; a failure is not kept, so the next price tries again
+    let constantsPromise = null;
 
-    function fetchTax(price, currency) {
-        const key = price + '|' + currency;
-        if (cache.has(key)) return cache.get(key);
-
-        const url = API_URL + '?price=' + encodeURIComponent(price) + '&currency=' + encodeURIComponent(currency);
-        const promise = new Promise(function (resolve, reject) {
+    function loadConstants() {
+        if (constantsPromise) return constantsPromise;
+        constantsPromise = new Promise(function (resolve, reject) {
             GM_xmlhttpRequest({
                 method: 'GET',
-                url: url,
-                headers: { 'Accept': 'application/json' },
-                responseType: 'json',
+                url: CONSTANTS_URL,
                 onload: function (response) {
-                    if (response.status === 200) {
-                        resolve(response.response);
-                    } else if (response.status === 400) {
-                        reject(new Error('validation: ' + JSON.stringify(response.response)));
-                    } else if (response.status === 503) {
-                        reject(new Error('service unavailable: backend constants not configured'));
-                    } else {
-                        reject(new Error('HTTP ' + response.status));
+                    if (response.status !== 200) {
+                        reject(new Error('constants: HTTP ' + response.status));
+                        return;
+                    }
+                    // raw.githubusercontent.com sends JSON as text/plain, so parse the text
+                    try {
+                        resolve(JSON.parse(response.responseText));
+                    } catch (err) {
+                        reject(new Error('constants: ' + err.message));
                     }
                 },
-                onerror: function () { reject(new Error('network error')); },
-                ontimeout: function () { reject(new Error('timeout')); },
+                onerror: function () { reject(new Error('constants: network error')); },
+                ontimeout: function () { reject(new Error('constants: timeout')); },
             });
         });
+        constantsPromise.catch(function () { constantsPromise = null; });
+        return constantsPromise;
+    }
 
-        // Don't cache failures — let the next retry try fresh
-        promise.catch(function () { cache.delete(key); });
-
-        cache.set(key, promise);
-        return promise;
+    function fetchTax(price, currency) {
+        return loadConstants().then(function (constants) {
+            // toFixed(2) gives calc.js a decimal text, not a float
+            return { tax: ImportTax.calculateTax(price.toFixed(2), currency, constants), currency: currency };
+        });
     }
 
     function renderLabel(container, text, title) {
