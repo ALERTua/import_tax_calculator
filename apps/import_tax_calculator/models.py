@@ -2,7 +2,7 @@
 
 from decimal import ROUND_HALF_UP, Decimal
 from enum import Enum
-from typing import ClassVar
+from typing import Any, ClassVar
 
 from django.db import models
 
@@ -26,7 +26,7 @@ class SingletonModel(models.Model):
 
         abstract = True
 
-    def save(self, *args: object, **kwargs: object) -> None:
+    def save(self, *args: Any, **kwargs: Any) -> None:
         """Force pk=1 so save always upserts the singleton row."""
         self.pk = 1
         super().save(*args, **kwargs)

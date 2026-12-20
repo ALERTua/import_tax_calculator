@@ -13,7 +13,7 @@ from apps.import_tax_calculator.models import CustomsConfigError, ImportUnit
 from .serializers import ImportUnitSerializer
 
 if TYPE_CHECKING:
-    from django.http import HttpRequest
+    from rest_framework.request import Request
 
 
 class ImportUnitModelAPIView(APIView):
@@ -29,7 +29,7 @@ class ImportUnitModelAPIView(APIView):
             503: OpenApiResponse(description="Backend constants not configured"),
         },
     )
-    def get(self, request: HttpRequest) -> Response:
+    def get(self, request: Request) -> Response:
         """Calculate import tax for the given price + currency query params."""
         serializer = ImportUnitSerializer(data=request.query_params)
         if not serializer.is_valid():

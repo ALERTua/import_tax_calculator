@@ -1,6 +1,6 @@
 """Views for import_tax_calculator app."""
 
-from django.http import HttpRequest, JsonResponse
+from django.http import HttpRequest, HttpResponse, JsonResponse
 from django.shortcuts import render
 from django.views.generic import FormView
 
@@ -14,7 +14,7 @@ class CalculateCustomsView(FormView):
     template_name = "calculate.html"
     form_class = ImportUnitForm
 
-    def form_valid(self, form: ImportUnitForm) -> render:
+    def form_valid(self, form: ImportUnitForm) -> HttpResponse:
         """Handle valid form submission and calculate tax."""
         import_unit = ImportUnit(
             price=form.cleaned_data["price"],
@@ -26,7 +26,7 @@ class CalculateCustomsView(FormView):
             form.add_error(None, f"Service unavailable: {exc}")
             return self.form_invalid(form)
 
-        return render(self.request, self.template_name, {"form": form, "tax": tax})
+        return render(self.request, self.get_template_names(), {"form": form, "tax": tax})
 
 
 def health_check(_request: HttpRequest) -> JsonResponse:

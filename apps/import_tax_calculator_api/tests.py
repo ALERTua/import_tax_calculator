@@ -2,22 +2,20 @@
 
 from decimal import Decimal
 
-from django.test import TestCase
 from django.urls import reverse
 from rest_framework import status
-from rest_framework.test import APIClient
+from rest_framework.test import APITestCase
 
 from apps.import_tax_calculator.models import CustomsConstants, ExchangeRate
 
 
-class ImportUnitModelAPIViewTests(TestCase):
+class ImportUnitModelAPIViewTests(APITestCase):
     """Cover the 200, 400, and 503 paths of the calculate_api endpoint."""
 
     url = reverse("calculate_import_tax_api")
 
     def setUp(self) -> None:
         """Provision the singleton config rows the calculation depends on."""
-        self.client = APIClient()
         CustomsConstants.objects.create(
             limit=Decimal(150),
             duty_rate=Decimal("0.10"),
